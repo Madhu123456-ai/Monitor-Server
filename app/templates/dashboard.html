@@ -1,0 +1,227 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Server Monitor{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1 class="h3 mb-0">{% if is_admin %}Admin Dashboard{% else %}My Dashboard{% endif %}</h1>
+  <button class="btn btn-outline-primary btn-sm" onclick="loadDashboard()"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3"><div class="card-dark stat-card"><div class="label">Total Servers</div><div class="value" id="total-servers">-</div></div></div>
+  <div class="col-md-3"><div class="card-dark stat-card"><div class="label status-healthy">Healthy</div><div class="value status-healthy" id="healthy-count">-</div></div></div>
+  <div class="col-md-3"><div class="card-dark stat-card"><div class="label status-warning">Warning</div><div class="value status-warning" id="warning-count">-</div></div></div>
+  <div class="col-md-3"><div class="card-dark stat-card"><div class="label status-critical">Critical</div><div class="value status-critical" id="critical-count">-</div></div></div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-4">
+    <div class="card-dark p-3 h-100">
+      <h6 class="text-muted mb-3">Server Health</h6>
+      <canvas id="healthChart" height="200"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card-dark p-3 h-100">
+      <h6 class="text-muted mb-3">Resource Usage (Avg)</h6>
+      <div class="row text-center mt-4">
+        <div class="col-4 gauge"><div class="gauge-value" id="avg-cpu">-</div><div class="gauge-label">CPU %</div></div>
+        <div class="col-4 gauge"><div class="gauge-value" id="avg-ram">-</div><div class="gauge-label">RAM %</div></div>
+        <div class="col-4 gauge"><div class="gauge-value" id="avg-swap">-</div><div class="gauge-label">Swap %</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card-dark p-3 h-100">
+      <h6 class="text-muted mb-3">Load Average (sar -q)</h6>
+      <div id="sar-q-table"></div>
+    </div>
+  </div>
+</div>
+
+<div class="card-dark p-3 mb-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h6 class="text-muted mb-0">{% if is_admin %}All Servers{% else %}My Servers{% endif %}</h6>
+    <a href="{{ url_for('dashboard.servers') }}" class="btn btn-sm btn-outline-primary">View All</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-dark-custom table-sm">
+      <thead><tr><th>Server</th><th>IP</th><th>OS</th><th>Panel</th><th>Status</th><th>Uptime</th><th>CPU</th><th>RAM</th><th></th></tr></thead>
+      <tbody id="servers-summary-body"><tr><td colspan="9" class="text-muted">Loading...</td></tr></tbody>
+    </table>
+  </div>
+</div>
+
+{% if is_admin %}
+<div class="row g-3 mb-4">
+  <div class="col-lg-6">
+    <div class="card-dark p-3">
+      <h6 class="text-muted mb-3">Top 5 Servers by CPU</h6>
+      <div id="top-cpu-list"></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card-dark p-3">
+      <h6 class="text-muted mb-3">Services Status (first server)</h6>
+      <div id="services-list"></div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-6">
+    <div class="card-dark p-3">
+      <h6 class="text-muted mb-3">Top Processes</h6>
+      <div class="table-responsive">
+        <table class="table table-dark-custom table-sm">
+          <thead><tr><th>User</th><th>PID</th><th>Command</th><th>CPU%</th><th>MEM%</th></tr></thead>
+          <tbody id="top-processes-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card-dark p-3">
+      <h6 class="text-muted mb-3">I/O Usage (sar -d)</h6>
+      <div class="table-responsive">
+        <table class="table table-dark-custom table-sm">
+          <thead><tr><th>Device</th><th>TPS/Read</th><th>Write</th><th>Util</th></tr></thead>
+          <tbody id="io-stats-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-{% if is_admin %}7{% else %}12{% endif %}">
+    <div class="card-dark p-3">
+      <div class="d-flex justify-content-between mb-3">
+        <h6 class="text-muted mb-0">Access Log (Latest)</h6>
+        <a href="{{ url_for('dashboard.logs') }}" class="btn btn-sm btn-outline-secondary">All Logs</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-dark-custom table-sm">
+          <thead><tr><th>Time</th><th>IP</th><th>Method</th><th>Path</th><th>Status</th></tr></thead>
+          <tbody id="access-log-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  {% if is_admin %}
+  <div class="col-lg-5">
+    <div class="card-dark p-3">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="text-muted mb-0">Security Overview</h6>
+        <button class="btn btn-sm btn-outline-warning" onclick="runScan()">Scan Now</button>
+      </div>
+      <div id="security-checks"></div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const isAdmin = {{ 'true' if is_admin else 'false' }};
+let healthChart;
+let firstServerId = {{ servers[0].id if servers else 'null' }};
+
+function loadDashboard() {
+  fetch('/api/dashboard')
+    .then(r => r.json())
+    .then(data => {
+      const s = data.summary;
+      document.getElementById('total-servers').textContent = s.total_servers;
+      document.getElementById('healthy-count').textContent = s.healthy;
+      document.getElementById('warning-count').textContent = s.warning;
+      document.getElementById('critical-count').textContent = s.critical;
+      document.getElementById('avg-cpu').textContent = s.avg_cpu + '%';
+      document.getElementById('avg-ram').textContent = s.avg_ram + '%';
+      document.getElementById('avg-swap').textContent = s.avg_swap + '%';
+
+      if (healthChart) healthChart.destroy();
+      healthChart = new Chart(document.getElementById('healthChart'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Healthy', 'Warning', 'Critical'],
+          datasets: [{ data: [s.healthy, s.warning, s.critical], backgroundColor: ['#22c55e','#eab308','#ef4444'] }]
+        },
+        options: { plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8' } } } }
+      });
+
+      const sar = data.sar_q?.entries || [];
+      document.getElementById('sar-q-table').innerHTML = sar.length
+        ? `<table class="table table-dark-custom table-sm"><thead><tr><th>1min</th><th>5min</th><th>15min</th></tr></thead><tbody><tr><td>${sar[0].ldavg1||'-'}</td><td>${sar[0].ldavg5||'-'}</td><td>${sar[0].ldavg15||'-'}</td></tr></tbody></table>`
+        : '<p class="text-muted small">No sar data</p>';
+
+      fetch('/api/servers').then(r=>r.json()).then(d => {
+        document.getElementById('servers-summary-body').innerHTML = (d.servers||[]).map(s =>
+          `<tr>
+            <td><strong>${escapeHtml(s.name)}</strong></td>
+            <td>${escapeHtml(s.ip_address)}</td>
+            <td>${escapeHtml(s.os_type||'-')}</td>
+            <td>${panelBadge(s.control_panel)}</td>
+            <td>${s.error ? '<span class="badge badge-critical">Error</span>' : statusBadge(s.status)}</td>
+            <td>${escapeHtml(s.uptime||'-')}</td>
+            <td>${s.cpu||0}%</td>
+            <td>${s.ram||0}%</td>
+            <td>
+              <a href="/servers/${s.id}" class="btn btn-sm btn-outline-primary">View</a>
+              <a href="/logs?server=${s.id}" class="btn btn-sm btn-outline-secondary">Logs</a>
+            </td>
+          </tr>`
+        ).join('') || '<tr><td colspan="9" class="text-muted">No servers assigned.</td></tr>';
+      });
+
+      if (isAdmin) {
+        document.getElementById('top-cpu-list').innerHTML = data.top_cpu.map(s =>
+          `<div class="mb-2"><div class="d-flex justify-content-between"><a href="/servers/${s.id}">${escapeHtml(s.name)}</a><span>${s.cpu}%</span></div>
+           <div class="progress progress-thin"><div class="progress-bar bg-primary" style="width:${Math.min(s.cpu,100)}%"></div></div></div>`
+        ).join('') || '<p class="text-muted">No servers</p>';
+
+        document.getElementById('services-list').innerHTML = (data.services||[]).map(s =>
+          `<div class="d-flex justify-content-between py-1"><span>${escapeHtml(s.name)}</span>
+           <span class="badge ${s.status==='running'?'badge-running':'badge-stopped'}">${s.status}</span></div>`
+        ).join('') || '<p class="text-muted">No service data</p>';
+
+        renderSecurity(data.security);
+      }
+
+      document.getElementById('top-processes-body').innerHTML = (data.top_processes||[]).map(p =>
+        `<tr><td>${escapeHtml(p.user||'-')}</td><td>${p.pid||'-'}</td><td>${escapeHtml(p.command||'-')}</td><td>${p.cpu}</td><td>${p.mem}</td></tr>`
+      ).join('') || '<tr><td colspan="5" class="text-muted">No data</td></tr>';
+
+      document.getElementById('io-stats-body').innerHTML = (data.io_stats||[]).map(i =>
+        `<tr><td>${escapeHtml(i.device)}</td><td>${i.tps||i.read_mb||'-'}</td><td>${i.write_kb||i.write_mb||'-'}</td><td>${i.util||'-'}</td></tr>`
+      ).join('') || '<tr><td colspan="4" class="text-muted">No I/O data</td></tr>';
+
+      document.getElementById('access-log-body').innerHTML = (data.access_log||[]).map(l =>
+        l.raw && !l.method ? `<tr><td colspan="5"><code class="small">${escapeHtml(l.raw)}</code></td></tr>` :
+        `<tr><td>${escapeHtml((l.time||'').slice(0,20))}</td><td>${escapeHtml(l.ip||'-')}</td><td>${escapeHtml(l.method||'-')}</td><td>${escapeHtml(l.path||'-')}</td><td>${escapeHtml(l.status||'-')}</td></tr>`
+      ).join('') || '<tr><td colspan="5" class="text-muted">No access log found</td></tr>';
+    });
+}
+
+function renderSecurity(sec) {
+  const el = document.getElementById('security-checks');
+  if (!el) return;
+  if (!sec) { el.innerHTML = '<p class="text-muted">No data</p>'; return; }
+  el.innerHTML = Object.entries(sec.checks).map(([k,v]) =>
+    `<div class="d-flex align-items-start mb-2"><i class="bi bi-${v.status==='ok'?'check-circle-fill check-ok':'exclamation-triangle-fill check-warn'} me-2"></i>
+     <div><strong>${k.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase())}</strong><br><small class="text-muted">${escapeHtml(v.message)}</small></div></div>`
+  ).join('');
+}
+
+function runScan() {
+  if (!firstServerId) return;
+  fetch(`/api/servers/${firstServerId}/scan`, {method:'POST'})
+    .then(r=>r.json()).then(d => renderSecurity(d));
+}
+
+loadDashboard();
+setInterval(loadDashboard, 60000);
+</script>
+{% endblock %}

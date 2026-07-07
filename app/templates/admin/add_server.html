@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Add Server{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">Add Server</h1>
+<div class="card-dark p-4" style="max-width:720px">
+  <form method="POST" enctype="multipart/form-data">
+    <div class="mb-3"><label class="form-label">Client</label>
+      <select name="client_id" class="form-select bg-dark border-secondary text-white" required>
+        {% for c in clients %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="row">
+      <div class="col-md-6 mb-3"><label class="form-label">Server Name</label><input name="name" class="form-control bg-dark border-secondary text-white" required placeholder="Production Web 1"></div>
+      <div class="col-md-6 mb-3"><label class="form-label">Hostname</label><input name="hostname" class="form-control bg-dark border-secondary text-white" placeholder="server.example.com"></div>
+    </div>
+    <div class="row">
+      <div class="col-md-8 mb-3"><label class="form-label">IP Address</label><input name="ip_address" class="form-control bg-dark border-secondary text-white" required placeholder="203.0.113.10"></div>
+      <div class="col-md-4 mb-3"><label class="form-label">SSH Port</label><input name="ssh_port" value="22" class="form-control bg-dark border-secondary text-white"></div>
+    </div>
+    <div class="row">
+      <div class="col-md-6 mb-3"><label class="form-label">OS Type</label>
+        <select name="os_type" class="form-select bg-dark border-secondary text-white">
+          {% for o in os_choices %}<option value="{{ o }}">{{ o|title }}</option>{% endfor %}
+        </select>
+        <small class="text-muted">Use Auto to detect AlmaLinux, CentOS, Ubuntu, etc.</small>
+      </div>
+      <div class="col-md-6 mb-3"><label class="form-label">Control Panel</label>
+        <select name="control_panel" class="form-select bg-dark border-secondary text-white">
+          {% for p in panel_choices %}<option value="{{ p }}">{{ p|title }}</option>{% endfor %}
+        </select>
+        <small class="text-muted">Auto detects cPanel, DirectAdmin, Plesk</small>
+      </div>
+    </div>
+
+    <hr>
+    <h6 class="text-muted mb-3">SSH Authentication</h6>
+    <div class="mb-3">
+      <label class="form-label">Auth Type</label>
+      <select name="ssh_auth_type" id="auth-type" class="form-select bg-dark border-secondary text-white" onchange="toggleAuth()">
+        {% for a in auth_choices %}<option value="{{ a }}">{{ a|title }} {% if a=='key' %}(PEM file){% endif %}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="mb-3"><label class="form-label">SSH User</label><input name="ssh_user" value="root" class="form-control bg-dark border-secondary text-white"><small class="text-muted">Use root for cPanel/CentOS, ubuntu for AWS Ubuntu</small></div>
+
+    <div id="key-auth">
+      <div class="mb-3"><label class="form-label">Upload PEM Key File</label><input type="file" name="pem_file" accept=".pem,.key" class="form-control bg-dark border-secondary text-white"></div>
+      <div class="mb-3"><label class="form-label">Or Key Path on Monitor Server</label><input name="ssh_key_path" placeholder="/home/ubuntu/.ssh/my-server.pem" class="form-control bg-dark border-secondary text-white"></div>
+    </div>
+    <div id="password-auth" style="display:none">
+      <div class="mb-3"><label class="form-label">SSH Password</label><input type="password" name="ssh_password" class="form-control bg-dark border-secondary text-white"></div>
+    </div>
+
+    <div class="form-check mb-3"><input class="form-check-input" type="checkbox" name="use_local" id="use_local"><label class="form-check-label" for="use_local">Monitor locally (this host — no SSH)</label></div>
+    <button type="submit" class="btn btn-primary">Add Server</button>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function toggleAuth() {
+  const t = document.getElementById('auth-type').value;
+  document.getElementById('key-auth').style.display = t === 'key' ? 'block' : 'none';
+  document.getElementById('password-auth').style.display = t === 'password' ? 'block' : 'none';
+}
+toggleAuth();
+</script>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Edit Server{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">Edit Server: {{ server.name }}</h1>
+<div class="card-dark p-4" style="max-width:720px">
+  <form method="POST" enctype="multipart/form-data">
+    <div class="mb-3"><label class="form-label">Client</label>
+      <select name="client_id" class="form-select bg-dark border-secondary text-white" required>
+        {% for c in clients %}<option value="{{ c.id }}" {% if c.id == server.client_id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="row">
+      <div class="col-md-6 mb-3"><label class="form-label">Server Name</label><input name="name" value="{{ server.name }}" class="form-control bg-dark border-secondary text-white" required></div>
+      <div class="col-md-6 mb-3"><label class="form-label">Hostname</label><input name="hostname" value="{{ server.hostname }}" class="form-control bg-dark border-secondary text-white"></div>
+    </div>
+    <div class="row">
+      <div class="col-md-8 mb-3"><label class="form-label">IP Address</label><input name="ip_address" value="{{ server.ip_address }}" class="form-control bg-dark border-secondary text-white" required></div>
+      <div class="col-md-4 mb-3"><label class="form-label">SSH Port</label><input name="ssh_port" value="{{ server.ssh_port }}" class="form-control bg-dark border-secondary text-white"></div>
+    </div>
+    <div class="row">
+      <div class="col-md-6 mb-3"><label class="form-label">OS Type</label>
+        <select name="os_type" class="form-select bg-dark border-secondary text-white">
+          {% for o in os_choices %}<option value="{{ o }}" {% if server.os_type == o %}selected{% endif %}>{{ o|title }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="col-md-6 mb-3"><label class="form-label">Control Panel</label>
+        <select name="control_panel" class="form-select bg-dark border-secondary text-white">
+          {% for p in panel_choices %}<option value="{{ p }}" {% if server.control_panel == p %}selected{% endif %}>{{ p|title }}</option>{% endfor %}
+        </select>
+      </div>
+    </div>
+    <hr>
+    <div class="mb-3">
+      <label class="form-label">Auth Type</label>
+      <select name="ssh_auth_type" id="auth-type" class="form-select bg-dark border-secondary text-white" onchange="toggleAuth()">
+        {% for a in auth_choices %}<option value="{{ a }}" {% if server.ssh_auth_type == a %}selected{% endif %}>{{ a|title }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="mb-3"><label class="form-label">SSH User</label><input name="ssh_user" value="{{ server.ssh_user }}" class="form-control bg-dark border-secondary text-white"></div>
+    <div id="key-auth">
+      <div class="mb-3"><label class="form-label">Upload New PEM Key</label><input type="file" name="pem_file" accept=".pem,.key" class="form-control bg-dark border-secondary text-white"></div>
+      <div class="mb-3"><label class="form-label">Key Path</label><input name="ssh_key_path" value="{{ server.ssh_key_path or '' }}" class="form-control bg-dark border-secondary text-white"></div>
+    </div>
+    <div id="password-auth" style="display:none">
+      <div class="mb-3"><label class="form-label">SSH Password (leave blank to keep)</label><input type="password" name="ssh_password" class="form-control bg-dark border-secondary text-white"></div>
+    </div>
+    <div class="form-check mb-3"><input class="form-check-input" type="checkbox" name="use_local" id="use_local" {% if server.use_local %}checked{% endif %}><label class="form-check-label" for="use_local">Monitor locally</label></div>
+    <button type="submit" class="btn btn-primary">Save</button>
+    <a href="{{ url_for('admin.servers') }}" class="btn btn-outline-secondary">Cancel</a>
+    <button type="button" class="btn btn-outline-info" onclick="testConnection()">Test SSH Connection</button>
+    <span id="test-result" class="ms-2 small"></span>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function testConnection() {
+  document.getElementById('test-result').innerHTML = '<span class="text-muted">Testing...</span>';
+  fetch('/api/servers/{{ server.id }}/test-connection', {method:'POST'})
+    .then(r=>r.json()).then(d => {
+      document.getElementById('test-result').innerHTML = d.ok
+        ? `<span class="text-success">OK — ${d.os_type} / ${d.control_panel}</span>`
+        : `<span class="text-danger">${d.error||'Failed'}</span>`;
+    });
+}
+function toggleAuth() {
+  const t = document.getElementById('auth-type').value;
+  document.getElementById('key-auth').style.display = t === 'key' ? 'block' : 'none';
+  document.getElementById('password-auth').style.display = t === 'password' ? 'block' : 'none';
+}
+toggleAuth();
+</script>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">Settings</h1>
+<div class="card-dark p-4">
+  <p>Set environment variables before starting the app:</p>
+  <ul class="text-muted">
+    <li><code>SECRET_KEY</code> — Flask secret key</li>
+    <li><code>ACCESS_LOG_PATH</code> — Apache/Nginx access log path</li>
+    <li><code>PORT</code> — default 3000</li>
+    <li><code>HOST</code> — default 0.0.0.0</li>
+  </ul>
+</div>
+{% endblock %}

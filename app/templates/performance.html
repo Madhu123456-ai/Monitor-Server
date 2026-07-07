@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Performance{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1 class="h3 mb-0">Performance</h1>
+  <div class="d-flex gap-2">
+    <select id="server-select" class="form-select form-select-sm bg-dark border-secondary text-white" style="min-width:220px">
+      <option value="all">All Servers (summary)</option>
+      {% for s in servers %}
+      <option value="{{ s.id }}">{{ s.name }} ({{ s.ip_address }})</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-outline-primary btn-sm" onclick="loadPerf()"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+  </div>
+</div>
+<div id="perf-content"><p class="text-muted">Loading...</p></div>
+{% endblock %}
+{% block scripts %}
+<script>
+function loadPerf() {
+  const val = document.getElementById('server-select').value;
+  if (val === 'all') {
+    fetch('/api/dashboard').then(r=>r.json()).then(d => {
+      document.getElementById('perf-content').innerHTML = `
+        <div class="row g-3 mb-3">
+          <div class="col-md-4"><div class="card-dark stat-card"><div class="label">Avg CPU</div><div class="value">${d.summary.avg_cpu}%</div></div></div>
+          <div class="col-md-4"><div class="card-dark stat-card"><div class="label">Avg RAM</div><div class="value">${d.summary.avg_ram}%</div></div></div>
+          <div class="col-md-4"><div class="card-dark stat-card"><div class="label">Avg Swap</div><div class="value">${d.summary.avg_swap}%</div></div></div>
+        </div>
+        ${(d.snapshots||[]).map(s => `
+          <div class="card-dark p-3 mb-3">
+            <h6>${escapeHtml(s.server.name)} — CPU ${s.metrics.cpu_percent||0}% | RAM ${s.metrics.ram_percent||0}%</h6>
+            <table class="table table-dark-custom table-sm"><thead><tr><th>User</th><th>Command</th><th>CPU</th><th>MEM</th></tr></thead><tbody>
+              ${(s.top_processes||[]).slice(0,5).map(p=>`<tr><td>${escapeHtml(p.user)}</td><td>${escapeHtml(p.command)}</td><td>${p.cpu}</td><td>${p.mem}</td></tr>`).join('')}
+            </tbody></table>
+          </div>`).join('')}`;
+    });
+  } else {
+    fetch(`/api/servers/${val}`).then(r=>r.json()).then(d => {
+      const m = d.metrics || {};
+      document.getElementById('perf-content').innerHTML = `
+        <div class="row g-3 mb-3">
+          <div class="col-md-3"><div class="card-dark stat-card"><div class="label">CPU</div><div class="value">${m.cpu_percent||0}%</div></div></div>
+          <div class="col-md-3"><div class="card-dark stat-card"><div class="label">RAM</div><div class="value">${m.ram_percent||0}%</div></div></div>
+          <div class="col-md-3"><div class="card-dark stat-card"><div class="label">Swap</div><div class="value">${m.swap_percent||0}%</div></div></div>
+          <div class="col-md-3"><div class="card-dark stat-card"><div class="label">Uptime</div><div class="value fs-5">${escapeHtml(m.uptime_human||'-')}</div></div></div>
+        </div>
+        <div class="card-dark p-3 mb-3"><h6>Top Processes</h6><table class="table table-dark-custom table-sm"><thead><tr><th>User</th><th>Command</th><th>CPU</th><th>MEM</th></tr></thead><tbody>
+          ${(d.top_processes||[]).map(p=>`<tr><td>${escapeHtml(p.user)}</td><td>${escapeHtml(p.command)}</td><td>${p.cpu}</td><td>${p.mem}</td></tr>`).join('')}
+        </tbody></table></div>
+        <div class="card-dark p-3"><h6>I/O (sar -d)</h6>${renderIoTable(d.io_stats)}</div>`;
+    });
+  }
+}
+document.getElementById('server-select').addEventListener('change', loadPerf);
+loadPerf();
+</script>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Security{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1 class="h3 mb-0">Security</h1>
+  <div class="d-flex gap-2">
+    <select id="server-select" class="form-select form-select-sm bg-dark border-secondary text-white" style="min-width:220px">
+      {% for s in servers %}
+      <option value="{{ s.id }}">{{ s.name }} ({{ s.ip_address }})</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-outline-warning btn-sm" onclick="runScan()">Scan Now</button>
+    <button class="btn btn-outline-primary btn-sm" onclick="loadSecurity()"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+  </div>
+</div>
+<div id="sec-content"><p class="text-muted">Loading...</p></div>
+{% endblock %}
+{% block scripts %}
+<script>
+function loadSecurity() {
+  const id = document.getElementById('server-select').value;
+  if (!id) { document.getElementById('sec-content').innerHTML = '<p class="text-muted">No servers.</p>'; return; }
+  fetch(`/api/servers/${id}`).then(r=>r.json()).then(d => {
+    const sec = d.security;
+    if (!sec) { document.getElementById('sec-content').innerHTML = '<p class="text-muted">No security data (connection error?)</p>'; return; }
+    document.getElementById('sec-content').innerHTML = Object.entries(sec.checks).map(([k,v])=>
+      `<div class="card-dark p-3 mb-3"><div class="d-flex align-items-center mb-2">
+        <i class="bi bi-${v.status==='ok'?'check-circle-fill check-ok':'exclamation-triangle-fill check-warn'} me-2 fs-5"></i>
+        <h6 class="mb-0">${k.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase())}</h6></div>
+        <p>${escapeHtml(v.message)}</p>
+        <pre class="small text-muted mb-0">${(v.details||[]).map(escapeHtml).join('\\n')}</pre></div>`
+    ).join('');
+  });
+}
+function runScan() {
+  const id = document.getElementById('server-select').value;
+  fetch(`/api/servers/${id}/scan`, {method:'POST'}).then(r=>r.json()).then(sec => {
+    document.getElementById('sec-content').innerHTML = Object.entries(sec.checks).map(([k,v])=>
+      `<div class="card-dark p-3 mb-3"><h6>${k.replace(/_/g,' ')}</h6><p>${escapeHtml(v.message)}</p></div>`
+    ).join('');
+  });
+}
+{% if servers %}loadSecurity();{% else %}document.getElementById('sec-content').innerHTML='<p class="text-muted">No servers.</p>';{% endif %}
+</script>
+{% endblock %}

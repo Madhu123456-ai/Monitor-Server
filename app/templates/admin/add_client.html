@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Add Client{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">Add Client</h1>
+<div class="card-dark p-4" style="max-width:500px">
+  <form method="POST">
+    <div class="mb-3"><label class="form-label">Client Name</label><input name="name" class="form-control bg-dark border-secondary text-white" required></div>
+    <div class="mb-3"><label class="form-label">Email</label><input name="email" type="email" class="form-control bg-dark border-secondary text-white"></div>
+    <div class="mb-3"><label class="form-label">Login Username</label><input name="username" class="form-control bg-dark border-secondary text-white" required></div>
+    <div class="mb-3"><label class="form-label">Password</label><input name="password" type="password" class="form-control bg-dark border-secondary text-white" required></div>
+    <button type="submit" class="btn btn-primary">Create Client</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Server Monitor{% endblock %}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  {% if current_user.is_authenticated %}
+  {% set admin_view = is_admin|default(current_user.is_admin) %}
+  <div class="d-flex">
+    <nav class="sidebar flex-shrink-0 p-3">
+      <a href="{{ url_for('dashboard.home') }}" class="d-flex align-items-center mb-3 text-white text-decoration-none">
+        <i class="bi bi-shield-check fs-3 me-2 text-primary"></i>
+        <span class="fs-5 fw-semibold">Server Monitor</span>
+      </a>
+      <hr>
+      <ul class="nav nav-pills flex-column mb-auto">
+        <li class="nav-item"><a class="nav-link {% if request.endpoint == 'dashboard.home' %}active{% endif %}" href="{{ url_for('dashboard.home') }}"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a></li>
+        <li><a class="nav-link {% if request.endpoint in ('dashboard.servers', 'dashboard.server_detail') %}active{% endif %}" href="{{ url_for('dashboard.servers') }}"><i class="bi bi-hdd-stack me-2"></i>Servers</a></li>
+        <li><a class="nav-link {% if request.endpoint == 'dashboard.logs' %}active{% endif %}" href="{{ url_for('dashboard.logs') }}"><i class="bi bi-journal-text me-2"></i>Logs</a></li>
+        <li><a class="nav-link {% if request.endpoint == 'dashboard.services_page' %}active{% endif %}" href="{{ url_for('dashboard.services_page') }}"><i class="bi bi-gear-wide-connected me-2"></i>Services</a></li>
+        {% if admin_view %}
+        <li><a class="nav-link {% if request.endpoint == 'dashboard.performance' %}active{% endif %}" href="{{ url_for('dashboard.performance') }}"><i class="bi bi-graph-up me-2"></i>Performance</a></li>
+        <li><a class="nav-link {% if request.endpoint == 'dashboard.security' %}active{% endif %}" href="{{ url_for('dashboard.security') }}"><i class="bi bi-shield-lock me-2"></i>Security</a></li>
+        <li class="mt-2"><small class="text-muted px-3">ADMIN</small></li>
+        <li><a class="nav-link {% if 'admin.users' in (request.endpoint or '') %}active{% endif %}" href="{{ url_for('admin.users') }}"><i class="bi bi-people me-2"></i>Users</a></li>
+        <li><a class="nav-link {% if 'admin.clients' in (request.endpoint or '') or 'admin.add_client' in (request.endpoint or '') %}active{% endif %}" href="{{ url_for('admin.clients') }}"><i class="bi bi-building me-2"></i>Clients</a></li>
+        <li><a class="nav-link {% if 'admin.servers' in (request.endpoint or '') or 'admin.add_server' in (request.endpoint or '') or 'admin.edit_server' in (request.endpoint or '') %}active{% endif %}" href="{{ url_for('admin.servers') }}"><i class="bi bi-plus-square me-2"></i>Manage Servers</a></li>
+        <li><a class="nav-link {% if request.endpoint == 'admin.settings' %}active{% endif %}" href="{{ url_for('admin.settings') }}"><i class="bi bi-sliders me-2"></i>Settings</a></li>
+        {% endif %}
+      </ul>
+      <hr>
+      <div class="dropdown">
+        <a href="#" class="d-flex align-items-center text-white text-decoration-none dropdown-toggle" data-bs-toggle="dropdown">
+          <i class="bi bi-person-circle fs-4 me-2"></i>
+          <strong>{{ current_user.username }}</strong>
+          <span class="badge bg-secondary ms-2">{{ current_user.role }}</span>
+        </a>
+        <ul class="dropdown-menu dropdown-menu-dark text-small shadow">
+          <li><a class="dropdown-item" href="{{ url_for('auth.logout') }}">Sign out</a></li>
+        </ul>
+      </div>
+    </nav>
+    <main class="main-content flex-grow-1 p-4">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+  {% else %}
+    {% block auth_content %}{% endblock %}
+  {% endif %}
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="{{ url_for('static', filename='js/monitor.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

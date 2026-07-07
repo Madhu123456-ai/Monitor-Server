@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Services{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1 class="h3 mb-0">Services Status</h1>
+  <div class="d-flex gap-2">
+    <select id="server-select" class="form-select form-select-sm bg-dark border-secondary text-white" style="min-width:220px">
+      <option value="all">All Servers (summary)</option>
+      {% for s in servers %}
+      <option value="{{ s.id }}">{{ s.name }} ({{ s.ip_address }})</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-outline-primary btn-sm" onclick="loadServices()"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+  </div>
+</div>
+<div id="svc-content"><p class="text-muted">Loading...</p></div>
+{% endblock %}
+{% block scripts %}
+<script>
+function loadServices() {
+  const val = document.getElementById('server-select').value;
+  if (val === 'all') {
+    fetch('/api/dashboard').then(r=>r.json()).then(d => {
+      let html = '';
+      (d.snapshots||[]).forEach(snap => {
+        html += `<div class="card-dark p-3 mb-3"><h6>${escapeHtml(snap.server.name)} — ${panelBadge(snap.control_panel||'none')}</h6>`;
+        html += (snap.services||[]).map(s =>
+          `<div class="d-flex justify-content-between py-1 border-bottom border-secondary">
+            <span><i class="bi bi-gear me-2"></i>${escapeHtml(s.name)} (${escapeHtml(s.service)})</span>
+            <span class="badge ${s.status==='running'?'badge-running':'badge-stopped'}">${s.status}</span></div>`
+        ).join('') || '<p class="text-muted">No services</p>';
+        html += '</div>';
+      });
+      document.getElementById('svc-content').innerHTML = html || '<p class="text-muted">No servers</p>';
+    });
+  } else {
+    fetch(`/api/servers/${val}/services`).then(r=>r.json()).then(d => {
+      const pi = d.panel_info || {};
+      document.getElementById('svc-content').innerHTML = `
+        <div class="card-dark p-3 mb-3">
+          <p class="text-muted mb-2">${escapeHtml(pi.os_version||'')} | Panel: ${panelBadge(pi.control_panel)} ${escapeHtml(pi.panel_version||'')}</p>
+          ${(d.services||[]).map(s =>
+            `<div class="d-flex justify-content-between py-2 border-bottom border-secondary">
+              <span><i class="bi bi-gear me-2"></i>${escapeHtml(s.name)} (${escapeHtml(s.service)})</span>
+              <span class="badge ${s.status==='running'?'badge-running':'badge-stopped'}">${s.status}</span></div>`
+          ).join('')}
+        </div>`;
+    });
+  }
+}
+document.getElementById('server-select').addEventListener('change', loadServices);
+loadServices();
+</script>
+{% endblock %}

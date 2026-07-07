@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Logs{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1 class="h3 mb-0">Server Logs</h1>
+  <div class="d-flex gap-2">
+    <select id="server-select" class="form-select form-select-sm bg-dark border-secondary text-white" style="min-width:220px">
+      {% if not servers %}<option value="">No servers</option>{% endif %}
+      {% for s in servers %}
+      <option value="{{ s.id }}">{{ s.name }} ({{ s.ip_address }})</option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-outline-primary btn-sm" onclick="loadLogs()"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+  </div>
+</div>
+
+<ul class="nav nav-tabs mb-3" id="log-tabs">
+  <li class="nav-item"><a class="nav-link active" data-type="overall" href="#">Overall</a></li>
+  <li class="nav-item"><a class="nav-link" data-type="error" href="#">Error Log</a></li>
+  <li class="nav-item"><a class="nav-link" data-type="apache" href="#">Apache Log</a></li>
+  <li class="nav-item"><a class="nav-link" data-type="cpanel" href="#">cPanel Log</a></li>
+  <li class="nav-item"><a class="nav-link" data-type="directadmin" href="#">DirectAdmin Log</a></li>
+  <li class="nav-item"><a class="nav-link" data-type="plesk" href="#">Plesk Log</a></li>
+  <li class="nav-item"><a class="nav-link" data-type="access" href="#">Access Log</a></li>
+  <li class="nav-item"><a class="nav-link" data-type="messages" href="#">System Log</a></li>
+</ul>
+
+<div class="card-dark">
+  <div class="p-2 border-bottom border-secondary small text-muted" id="log-meta"></div>
+  <div id="logs-content"><p class="text-muted p-3">Select a server and log type.</p></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+let currentLogType = 'overall';
+const urlParams = new URLSearchParams(window.location.search);
+const presetServer = urlParams.get('server');
+if (presetServer) document.getElementById('server-select').value = presetServer;
+
+document.querySelectorAll('#log-tabs .nav-link').forEach(tab => {
+  tab.addEventListener('click', e => {
+    e.preventDefault();
+    document.querySelectorAll('#log-tabs .nav-link').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    currentLogType = tab.dataset.type;
+    loadLogs();
+  });
+});
+
+function loadLogs() {
+  const serverId = document.getElementById('server-select').value;
+  if (!serverId) {
+    document.getElementById('logs-content').innerHTML = '<p class="text-muted p-3">No servers available.</p>';
+    return;
+  }
+  document.getElementById('logs-content').innerHTML = '<p class="text-muted p-3">Loading...</p>';
+  fetch(`/api/servers/${serverId}/logs?type=${currentLogType}&lines=80`)
+    .then(r => r.json())
+    .then(d => {
+      document.getElementById('log-meta').innerHTML =
+        `OS: <strong>${d.os_type||'-'}</strong> | Panel: <strong>${d.control_panel||'none'}</strong> | Sources: ${(d.sources||[]).join(', ') || 'none'}`;
+      document.getElementById('logs-content').innerHTML = renderLogTable(d.entries);
+    });
+}
+
+{% if servers %}
+loadLogs();
+{% endif %}
+</script>
+{% endblock %}
